@@ -65,3 +65,25 @@ The project is configured with a Maven Wrapper (`mvnw`). You can build and insta
    ./mvnw clean install -DskipTests
    ```
    *This compiles all source files, packages the jars, and registers both `otp-common` and `otp-repository` for local dependency resolution.*
+
+---
+
+## Future Scope & Enhancements
+
+To scale this service to a production-grade enterprise level, the following enhancements are planned:
+
+1. **Multi-Channel Notification Dispatching**:
+   * Integrate third-party API providers like **Twilio** (for SMS), **AWS SES** or **SendGrid** (for email), and **Firebase Cloud Messaging** (for push notifications) to deliver the generated OTP codes out-of-band.
+
+2. **Exponential Verification Lockouts (Dynamic Throttling)**:
+   * Implement progressive lockout periods. For example, block verification for 15 minutes after 3 failed attempts, 2 hours after 6 attempts, and 24 hours after 9 attempts to discourage persistent brute-force attacks.
+
+3. **Secure OTP Hashing**:
+   * To prevent security breaches if the Redis database memory is inspected, hash the OTPs using a fast cryptographic hash function (e.g., SHA-256 with a salt) before storing them, and compare hashes during verification.
+
+4. **TOTP (Time-Based One-Time Password) Support**:
+   * Add support for MFA Authenticator Apps (like Google Authenticator or Microsoft Authenticator) by exposing QR codes and secret keys using the RFC 6238 standard.
+
+5. **Auditing & Threat Intelligence**:
+   * Publish OTP event metrics (`OTP_GENERATED`, `OTP_VERIFIED`, `OTP_LOCKED`) to event streams (like **Apache Kafka**) or monitoring systems (like **Prometheus & Grafana**) to build real-time threat intelligence and fraud detection analytics dashboards.
+
