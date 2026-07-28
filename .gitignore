@@ -1,0 +1,21 @@
+# Ignored Modules for Module 1 Push
+/otp-repository
+/otp-service
+/otp-api
+/docker-compose.yml
+/Dockerfile
+
+# Standard Maven Ignore
+target/
+*.class
+*.jar
+*.war
+*.ear
+.mvn/wrapper/maven-wrapper.jar
+
+# IDE files
+.idea/
+*.iml
+*.iws
+*.ipr
+.DS_Store
