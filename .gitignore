@@ -1,5 +1,4 @@
-# Ignored Modules for Module 1 Push
-/otp-repository
+# Ignored Modules for Module 2 Push
 /otp-service
 /otp-api
 /docker-compose.yml
