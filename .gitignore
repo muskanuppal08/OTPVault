@@ -1,10 +1,4 @@
-# Ignored Modules for Module 2 Push
-/otp-service
-/otp-api
-/docker-compose.yml
-/Dockerfile
-
-# Standard Maven Ignore
+# Target build output
 target/
 *.class
 *.jar
@@ -12,9 +6,14 @@ target/
 *.ear
 .mvn/wrapper/maven-wrapper.jar
 
-# IDE files
+# IDE and Editor files
 .idea/
 *.iml
 *.iws
 *.ipr
 .DS_Store
+out/
+bin/
+
+# Temporary Log files
+*.log

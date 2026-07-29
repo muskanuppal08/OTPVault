@@ -7,30 +7,42 @@
 
 Welcome to **OTPVault**, a production-ready, highly modularized Java Spring Boot 3 engine built for generating, storing, verifying, and throttling One-Time Passwords (OTPs). By utilizing **Redis** as its primary in-memory store, it delivers low-latency verification, rate-limiting protections, and automatic session cleanup out of the box.
 
-This repository focuses on **Module 1 (Domain Common Utilities)** and **Module 2 (Redis Repository Integration Layer)**.
-
 ---
 
 ## 🛠️ System Architecture
 
-OTPVault is split into modular layers to isolate domain logic from infrastructure details.
+OTPVault is split into modular layers to isolate domain logic, database operations, business policies, and web layers.
 
 ```mermaid
 graph TD
+    subgraph web [Web & Controller Layer]
+        otp-api["🌐 otp-api (Module 4)"]
+    end
+    subgraph business [Service Policy Layer]
+        otp-service["⚙️ otp-service (Module 3)"]
+    end
     subgraph infrastructure [Infrastructure & Data Layer]
         otp-repository["🗄️ otp-repository (Module 2)"]
     end
-    subgraph domain [Core Logic & Domain Layer]
-        otp-common["⚙️ otp-common (Module 1)"]
+    subgraph domain [Core Logic Layer]
+        otp-common["🧬 otp-common (Module 1)"]
     end
-    
-    otp-repository --> |Depends on| otp-common
+
+    otp-api --> otp-service
+    otp-service --> otp-repository
+    otp-repository --> otp-common
+    otp-api --> otp-common
+
+    style otp-api fill:#e0f7fa,stroke:#00acc1,stroke-width:2px;
+    style otp-service fill:#fff3e0,stroke:#fb8c00,stroke-width:2px;
     style otp-repository fill:#ffccd5,stroke:#ff4d6d,stroke-width:2px;
     style otp-common fill:#e2e2ff,stroke:#5c5cff,stroke-width:2px;
 ```
 
-*   **`otp-common` (Module 1)**: The core domain foundation. Contains custom exceptions for user state verification (spam detection, lockout, validation) and the cryptographically secure random OTP generator.
-*   **`otp-repository` (Module 2)**: The database integration wrapper. Leverages Spring Data Redis (`StringRedisTemplate`) to manage volatile memory keys, handle TTL policies, and perform atomic operations.
+*   **`otp-common` (Module 1)**: Domain helpers, base and specialized validation exceptions, and the secure random OTP generator.
+*   **`otp-repository` (Module 2)**: Establishes Redis configurations and directly operates key actions using `StringRedisTemplate`.
+*   **`otp-service` (Module 3)**: Orchestrates business rules, failed verification blocks, and spam prevention.
+*   **`otp-api` (Module 4)**: Exposes endpoints, coordinates DTO validations, intercepts core exceptions globally, and launches the Spring Boot application runner.
 
 ---
 
@@ -46,50 +58,71 @@ OTPVault uses dynamic, time-sensitive key mapping to handle security states. No 
 
 ---
 
-## 📦 Modules Directory Breakdown
+## 🌐 API Specifications & Swagger UI
 
-### 🧬 Module 1: `otp-common`
-Provides standalone utilities and domain errors:
-*   [OtpGenerator.java](otp-common/src/main/java/com/example/otp/common/util/OtpGenerator.java): Generates secure 6-digit numeric codes using `java.security.SecureRandom`.
-*   `exception/`:
-    *   `OtpException`: Root domain exception.
-    *   `OtpSpamException` ⚠️: Triggered when user attempts to request an OTP before the 60s cooldown expires.
-    *   `OtpExpiredException` ⏳: Triggered if the code was entered after 5 minutes (TTL deleted).
-    *   `OtpBlockedException` 🚫: Triggered if the user fails verification 3 times consecutively.
-    *   `OtpInvalidException` ❌: Triggered on incorrect code entry.
+Once the application is running, you can open and test all the endpoints via a built-in Postman-style UI at:
+👉 **[http://localhost:8085/swagger-ui.html](http://localhost:8085/swagger-ui.html)**
 
-### 🗃️ Module 2: `otp-repository`
-Deals with infrastructure configs and database operations:
-*   [RedisConfig.java](otp-repository/src/main/java/com/example/otp/repository/config/RedisConfig.java): Sets up key serializers and connection factories for `StringRedisTemplate`.
-*   [OtpRepository.java](otp-repository/src/main/java/com/example/otp/repository/repository/OtpRepository.java): Manages atomic Redis operations.
+### 1. Send OTP
+*   **Endpoint**: `POST /api/otp/send`
+*   **Payload**:
+    ```json
+    { "email": "test@example.com" }
+    ```
+*   **Response (200 OK)**:
+    ```json
+    {
+      "timestamp": "2026-07-29T10:00:00.000",
+      "status": 200,
+      "message": "OTP sent successfully",
+      "data": {
+        "otp": "418302",
+        "notice": "In production, this OTP is sent to your email."
+      }
+    }
+    ```
+
+### 2. Verify OTP
+*   **Endpoint**: `POST /api/otp/verify`
+*   **Payload**:
+    ```json
+    { "email": "test@example.com", "otp": "418302" }
+    ```
+*   **Response (200 OK)**: Successful verification deletes the keys immediately.
+
+### 3. Resend OTP
+*   **Endpoint**: `POST /api/otp/resend`
+*   **Payload**:
+    ```json
+    { "email": "test@example.com" }
+    ```
+*   **Response (200 OK)**: Overwrites the old OTP and resets TTL parameters.
 
 ---
 
-## 🚀 Build & Install Instructions
+## 🚀 Build & Run Instructions
 
-The project includes a **Maven Wrapper (`mvnw`)**, meaning you don't even need Maven installed locally to run it.
+### Run via Docker (Recommended & Easiest)
+Ensure **Docker Desktop** is open, and run:
+```bash
+docker compose up --build
+```
+*This command compiles the project inside Docker, spins up Redis, and hosts the API on port `8085`.*
 
-### Prerequisites
-*   Java JDK 21+
-*   A running Redis server (local or Dockerized)
-
-### Steps to Compile
-1.  Clone this repository:
+### Run Local Development
+1.  Ensure local Redis is running on port `6379`.
+2.  Build and install the modules:
     ```bash
-    git clone https://github.com/muskanuppal08/OTPVault.git
-    cd OTPVault
+    ./mvnw clean install
     ```
-2.  Compile and install modules locally using the wrapper:
+3.  Start the Spring Boot application:
     ```bash
-    ./mvnw clean install -DskipTests
+    ./mvnw -pl otp-api spring-boot:run
     ```
-    *This command compiles both `otp-common` and `otp-repository`, packages their code, and registers them locally for dependency resolution.*
 
 ---
 
 ## 🔮 Future Scope & Enhancements
-
-We plan to expand OTPVault to support the following advanced capabilities:
 
 > [!TIP]
 > **Multi-Channel Delivery**
@@ -100,5 +133,5 @@ We plan to expand OTPVault to support the following advanced capabilities:
 > Hash the OTPs using SHA-256 before saving them in Redis to prevent inspection by unauthorized database administrators.
 
 > [!CAUTION]
-> **Dynamic Exponential Backoffs**
+> **Dynamic Exponential Lockouts**
 > Replace the flat 3-attempt block with progressive lockouts (e.g., 15 mins block on 3rd fail, 2 hours on 6th, 24 hours on 9th) to stop advanced automated brute-force scripts.
